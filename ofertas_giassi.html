@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ofertas Supermercado Giassi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 font-sans text-gray-800 pb-12">
+
+    <!-- Header -->
+    <header class="bg-red-700 text-white shadow-md mb-8">
+        <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-cart-shopping"></i> Encarte de Ofertas
+                </h1>
+                <p class="text-red-200 text-sm mt-1">Supermercado Giassi • Lista de Produtos e Preços</p>
+            </div>
+            <div class="bg-red-800 px-4 py-2 rounded-lg text-right text-sm">
+                <span id="total-produtos" class="font-bold text-yellow-300">15</span> produtos encontrados
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="max-w-6xl mx-auto px-4">
+        <!-- Filtros e Busca -->
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-6 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="relative w-full md:w-96">
+                <input type="text" id="input-busca" placeholder="Buscar produto ou marca..." 
+                    class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 text-sm">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-gray-400"></i>
+            </div>
+            <div class="flex items-center gap-2 w-full md:w-auto">
+                <span class="text-sm font-semibold text-gray-600 whitespace-nowrap">Categorias:</span>
+                <select id="select-categoria" class="w-full md:w-auto border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+                    <option value="todos">Todas</option>
+                    <option value="Limpeza">Limpeza</option>
+                    <option value="Higiene">Higiene</option>
+                    <option value="Açougue/Perecíveis">Açougue / Perecíveis</option>
+                    <option value="Hortifruti">Hortifruti</option>
+                    <option value="Eletro/Utilidades">Eletro / Utilidades</option>
+                    <option value="Mercearia">Mercearia</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Grid de Produtos -->
+        <div id="grid-produtos" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <!-- Os cards dos produtos serão renderizados aqui pelo JS -->
+        </div>
+    </main>
+
+    <script>
+        const produtos = [
+            {
+                nome: "Saponáceo Cremoso Multiuso Laranja Cif Squeeze 450ml",
+                marca: "Cif",
+                precoDe: "R$ 18,98",
+                precoPor: "R$ 16,98",
+                tag: "Amigo Giassi",
+                categoria: "Limpeza"
+            },
+            {
+                nome: "Lava-Roupas Pó Roupas Brancas Omo Expert Caixa 720g",
+                marca: "Omo",
+                precoDe: null,
+                precoPor: "R$ 15,38",
+                tag: null,
+                categoria: "Limpeza"
+            },
+            {
+                nome: "Amaciante de Roupa Concentrado Brisa de Verão Downy Frasco 1,5l Grátis 150ml",
+                marca: "Downy",
+                precoDe: "R$ 35,91",
+                precoPor: "R$ 26,98",
+                tag: "Oferta",
+                categoria: "Limpeza"
+            },
+            {
+                nome: "Lenço Umedecido Higiênico Free Wipes Pacote 50 Unidades",
+                marca: "Free Wipes",
+                precoDe: "R$ 14,18",
+                precoPor: "R$ 13,98",
+                tag: "Amigo Giassi",
+                categoria: "Higiene"
+            },
+            {
+                nome: "Limpador Desengordurante Cozinha Limão Mr Músculo Sachê 400ml Refil Econômico",
+                marca: "Mr Músculo",
+                precoDe: "R$ 12,90",
+                precoPor: "R$ 12,48",
+                tag: "Amigo Giassi",
+                categoria: "Limpeza"
+            },
+            {
+                nome: "Creme Dental Colgate Sensitive Pro-Alívio Imediato Gengivas Caixa 90g",
+                marca: "Colgate",
+                precoDe: null,
+                precoPor: "R$ 16,58",
+                tag: null,
+                categoria: "Higiene"
+            },
+            {
+                nome: "Lâmpada Led Quente 3000K TKL 60 9W Taschibra Prime Autovolt",
+                marca: "Taschibra",
+                precoDe: null,
+                precoPor: "R$ 5,48",
+                tag: null,
+                categoria: "Eletro/Utilidades"
+            },
+            {
+                nome: "Pilha Alcalina AA MN 1500B4 Duracell 4 Unidades 1,5V",
+                marca: "Duracell",
+                precoDe: "R$ 36,90",
+                precoPor: "R$ 35,90",
+                tag: "Amigo Giassi",
+                categoria: "Eletro/Utilidades"
+            },
+            {
+                nome: "Sobrecoxa de Frango Congelada Sadia 1kg",
+                marca: "Sadia",
+                precoDe: "R$ 13,68",
+                precoPor: "R$ 12,48",
+                tag: "Oferta",
+                categoria: "Açougue/Perecíveis"
+            },
+            {
+                nome: "Acém Bovino Resfriado sem Osso Giassi Vácuo Kg",
+                marca: "Giassi",
+                precoDe: null,
+                precoPor: "R$ 41,90",
+                tag: null,
+                categoria: "Açougue/Perecíveis"
+            },
+            {
+                nome: "Pimentão Misto Duessmann 500g",
+                marca: "Duessmann",
+                precoDe: null,
+                precoPor: "R$ 21,90",
+                tag: null,
+                categoria: "Hortifruti"
+            },
+            {
+                nome: "Cebola Branca kg",
+                marca: "Giassi",
+                precoDe: null,
+                precoPor: "R$ 9,98",
+                tag: null,
+                categoria: "Hortifruti"
+            },
+            {
+                nome: "Esponja Verde Esfera de Limpeza Scotch-Brite Antibac 3 Unidades",
+                marca: "Scotch-Brite",
+                precoDe: null,
+                precoPor: "R$ 12,28",
+                tag: null,
+                categoria: "Limpeza"
+            },
+            {
+                nome: "Gelatina Pó Uva Dr. Oetker Caixa 20g",
+                marca: "Dr. Oetker",
+                precoDe: "R$ 1,98",
+                precoPor: "R$ 1,95",
+                tag: "Amigo Giassi",
+                categoria: "Mercearia"
+            },
+            {
+                nome: "Batata Inglesa kg",
+                marca: "Giassi",
+                precoDe: null,
+                precoPor: "R$ 6,68",
+                tag: null,
+                categoria: "Hortifruti"
+            }
+        ];
+
+        function renderizarProdutos(lista) {
+            const container = document.getElementById('grid-produtos');
+            container.innerHTML = '';
+
+            document.getElementById('total-produtos').innerText = lista.length;
+
+            if(lista.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-gray-500">
+                        <i class="fa-regular fa-face-frown text-4xl mb-2"></i>
+                        <p>Nenhum produto encontrado.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            lista.forEach(prod => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-sm border hover:shadow-md transition flex flex-col justify-between p-4 relative";
+
+                let tagHtml = '';
+                if(prod.tag === "Amigo Giassi") {
+                    tagHtml = `<span class="absolute top-3 right-3 bg-red-100 text-red-700 text-xs font-bold px-2 py-1 rounded-full border border-red-200"><i class="fa-solid fa-tag"></i> Amigo Giassi</span>`;
+                } else if(prod.tag === "Oferta") {
+                    tagHtml = `<span class="absolute top-3 right-3 bg-orange-100 text-orange-700 text-xs font-bold px-2 py-1 rounded-full border border-orange-200">Oferta</span>`;
+                }
+
+                card.innerHTML = `
+                    <div>
+                        ${tagHtml}
+                        <span class="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1">${prod.categoria}</span>
+                        <span class="text-xs font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded inline-block mb-2">${prod.marca}</span>
+                        <h2 class="text-sm font-semibold text-gray-800 line-clamp-2 mb-4" title="${prod.nome}">${prod.nome}</h2>
+                    </div>
+
+                    <div class="border-t pt-3 mt-2">
+                        ${prod.precoDe ? `<span class="text-xs text-gray-400 line-through block">De ${prod.precoDe}</span>` : '<span class="text-xs text-transparent block">.</span>'}
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-xl font-extrabold text-red-700">${prod.precoPor}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Filtro e Busca
+        const inputBusca = document.getElementById('input-busca');
+        const selectCategoria = document.getElementById('select-categoria');
+
+        function filtrar() {
+            const termo = inputBusca.value.toLowerCase();
+            const cat = selectCategoria.value;
+
+            const filtrados = produtos.filter(p => {
+                const bateTexto = p.nome.toLowerCase().includes(termo) || p.marca.toLowerCase().includes(termo);
+                const bateCategoria = (cat === 'todos') || (p.categoria === cat);
+                return bateTexto && bateCategoria;
+            });
+
+            renderizarProdutos(filtrados);
+        }
+
+        inputBusca.addEventListener('input', filtrar);
+        selectCategoria.addEventListener('change', filtrar);
+
+        // Render inicial
+        renderizarProdutos(produtos);
+    </script>
+</body>
+</html>
