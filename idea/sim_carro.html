@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Financiamento - Veículo 2015</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-hover: #273549;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --success: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+  .container { max-width: 1150px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; color: var(--accent); }
+  p.subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+
+  /* Painel de Controles */
+  .controls {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 0.82rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+  .field input, .field select {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 1rem;
+    outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .hint { font-size: 0.78rem; color: var(--muted); }
+
+  /* Resumo Financiado */
+  .summary-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    background: #172033;
+    border: 1px solid var(--border);
+    padding: 14px 20px;
+    border-radius: 8px;
+    margin-bottom: 24px;
+    justify-content: space-between;
+  }
+  .summary-item span { display: block; font-size: 0.78rem; color: var(--muted); }
+  .summary-item strong { font-size: 1.15rem; color: var(--text); }
+
+  /* Tabela Comparativa */
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+    margin-bottom: 24px;
+  }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  th { background: #162032; font-size: 0.82rem; color: var(--muted); text-transform: uppercase; }
+  tr.selectable { cursor: pointer; transition: background 0.15s; }
+  tr.selectable:hover { background: var(--card-hover); }
+  tr.active-row { background: rgba(56, 189, 248, 0.12); border-left: 4px solid var(--accent); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+  .badge-ok { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+  .badge-warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+  .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+
+  /* Detalhamento Mensal */
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .btn {
+    background: var(--accent-dark);
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .btn:hover { background: var(--accent); color: #0f172a; }
+  .amort-box { max-height: 420px; overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Simulador de Financiamento — Veículo Usado (Ano 2015)</h1>
+  <p class="subtitle">Cálculo pelo sistema Tabela Price (parcelas fixas) • Clique em uma linha de prazo para ver a amortização mês a mês</p>
+
+  <div class="controls">
+    <div class="field">
+      <label for="valorVeiculo">Valor do Veículo (R$)</label>
+      <input type="number" id="valorVeiculo" value="70000" step="500" min="1000">
+      <span class="hint">Padrão: R$ 70.000,00</span>
+    </div>
+
+    <div class="field">
+      <label for="percEntrada">Entrada (%)</label>
+      <input type="number" id="percEntrada" value="30" step="5" min="0" max="90">
+      <span class="hint" id="valorEntradaHint">R$ 21.000,00</span>
+    </div>
+
+    <div class="field">
+      <label for="taxaMensal">Taxa de Juros (% a.m.)</label>
+      <input type="number" id="taxaMensal" value="2.49" step="0.05" min="0.1">
+      <span class="hint" id="taxaAnualHint">Equivale a 34,33% a.a.</span>
+    </div>
+
+    <div class="field">
+      <label for="perfilBanco">Perfil de Instituição (Atalho)</label>
+      <select id="perfilBanco">
+        <option value="1.65">Banco Público (Caixa/BB) ~ 1,65% a.m.</option>
+        <option value="2.35">Banco Privado (Itaú/Bradesco) ~ 2,35% a.m.</option>
+        <option value="2.49" selected>Financeira Usados (Média) ~ 2,49% a.m.</option>
+        <option value="3.15">Financeira Score Médio/Baixo ~ 3,15% a.m.</option>
+      </select>
+      <span class="hint">Preenche a taxa automaticamente</span>
+    </div>
+
+    <div class="field">
+      <label for="taxasExtras">Tarifas + Registro + IOF (R$)</label>
+      <input type="number" id="taxasExtras" value="1850" step="100" min="0">
+      <span class="hint">Incorporado ao saldo financiado</span>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-item">
+      <span>Valor do Bem</span>
+      <strong id="resVeiculo">R$ 70.000,00</strong>
+    </div>
+    <div class="summary-item">
+      <span>Entrada</span>
+      <strong id="resEntrada">R$ 21.000,00</strong>
+    </div>
+    <div class="summary-item">
+      <span>Líquido + Tarifas/IOF</span>
+      <strong id="resFinanciado">R$ 50.850,00</strong>
+    </div>
+    <div class="summary-item">
+      <span>Idade do Carro em 2026</span>
+      <strong>11 anos (Ano 2015)</strong>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Prazo</th>
+          <th class="num">Parcela Mensal</th>
+          <th class="num">Total das Parcelas</th>
+          <th class="num">Total de Juros + Taxas</th>
+          <th class="num">Custo Final (c/ Entrada)</th>
+          <th>Viabilidade (Ano 2015)</th>
+        </tr>
+      </thead>
+      <tbody id="comparativoBody"></tbody>
+    </table>
+  </div>
+
+  <div class="detail-header">
+    <h2 style="font-size: 1.15rem;" id="tituloTabela">Detalhamento da Amortização — 36 Meses</h2>
+    <button class="btn" onclick="exportarCSV()">Exportar Tabela (CSV)</button>
+  </div>
+
+  <div class="table-wrap amort-box">
+    <table>
+      <thead>
+        <tr>
+          <th>Mês</th>
+          <th class="num">Parcela</th>
+          <th class="num">Juros</th>
+          <th class="num">Amortização</th>
+          <th class="num">Saldo Devedor</th>
+        </tr>
+      </thead>
+      <tbody id="amortizacaoBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const prazos = [24, 36, 48, 60];
+  let prazoSelecionado = 36;
+  let dadosAtuais = [];
+
+  const fmtBRL = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  function calcularPrice(pv, i, n) {
+    if (i === 0) return pv / n;
+    const fator = Math.pow(1 + i, n);
+    return pv * ((i * fator) / (fator - 1));
+  }
+
+  function viabilidadeBadge(meses, percEntrada) {
+    if (meses === 24) {
+      return '<span class="badge badge-ok">Alta aprovação (Bancos e Financeiras)</span>';
+    }
+    if (meses === 36) {
+      return percEntrada >= 30
+        ? '<span class="badge badge-ok">Padrão de mercado p/ 2015</span>'
+        : '<span class="badge badge-warn">Restrito a financeiras</span>';
+    }
+    if (meses === 48) {
+      return '<span class="badge badge-warn">Teto máximo na maioria dos bancos</span>';
+    }
+    return '<span class="badge badge-danger">Raro p/ carro 2015 (idade > 15 anos no fim)</span>';
+  }
+
+  function atualizar() {
+    const valorVeiculo = parseFloat(document.getElementById('valorVeiculo').value) || 0;
+    const percEntrada = parseFloat(document.getElementById('percEntrada').value) || 0;
+    const taxaMensalPct = parseFloat(document.getElementById('taxaMensal').value) || 0;
+    const taxasExtras = parseFloat(document.getElementById('taxasExtras').value) || 0;
+
+    const valorEntrada = valorVeiculo * (percEntrada / 100);
+    const saldoFinanciado = Math.max(0, (valorVeiculo - valorEntrada) + taxasExtras);
+    const i = taxaMensalPct / 100;
+    const taxaAnualPct = (Math.pow(1 + i, 12) - 1) * 100;
+
+    document.getElementById('valorEntradaHint').textContent = fmtBRL(valorEntrada);
+    document.getElementById('taxaAnualHint').textContent = `Equivale a ${taxaAnualPct.toFixed(2).replace('.', ',')}% a.a.`;
+    document.getElementById('resVeiculo').textContent = fmtBRL(valorVeiculo);
+    document.getElementById('resEntrada').textContent = `${fmtBRL(valorEntrada)} (${percEntrada}%)`;
+    document.getElementById('resFinanciado').textContent = fmtBRL(saldoFinanciado);
+
+    const tbody = document.getElementById('comparativoBody');
+    tbody.innerHTML = '';
+
+    prazos.forEach(n => {
+      const parcela = calcularPrice(saldoFinanciado, i, n);
+      const totalParcelas = parcela * n;
+      const jurosETaxas = totalParcelas - (valorVeiculo - valorEntrada);
+      const custoFinal = totalParcelas + valorEntrada;
+
+      const tr = document.createElement('tr');
+      tr.className = 'selectable' + (n === prazoSelecionado ? ' active-row' : '');
+      tr.onclick = () => {
+        prazoSelecionado = n;
+        atualizar();
+      };
+
+      tr.innerHTML = `
+        <td><strong>${n} meses</strong></td>
+        <td class="num"><strong>${fmtBRL(parcela)}</strong></td>
+        <td class="num">${fmtBRL(totalParcelas)}</td>
+        <td class="num" style="color: #fca5a5;">${fmtBRL(jurosETaxas)}</td>
+        <td class="num">${fmtBRL(custoFinal)}</td>
+        <td>${viabilidadeBadge(n, percEntrada)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    gerarAmortizacao(saldoFinanciado, i, prazoSelecionado);
+  }
+
+  function gerarAmortizacao(pv, i, n) {
+    document.getElementById('tituloTabela').textContent = `Detalhamento da Amortização — ${n} Meses`;
+    const tbody = document.getElementById('amortizacaoBody');
+    tbody.innerHTML = '';
+    dadosAtuais = [];
+
+    const parcela = calcularPrice(pv, i, n);
+    let saldo = pv;
+
+    for (let mes = 1; mes <= n; mes++) {
+      const juros = saldo * i;
+      const amortizacao = parcela - juros;
+      saldo = Math.max(0, saldo - amortizacao);
+
+      dadosAtuais.push({ mes, parcela, juros, amortizacao, saldo });
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${mes}</td>
+        <td class="num">${fmtBRL(parcela)}</td>
+        <td class="num">${fmtBRL(juros)}</td>
+        <td class="num">${fmtBRL(amortizacao)}</td>
+        <td class="num">${fmtBRL(saldo)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  function exportarCSV() {
+    let csv = 'Mes;Parcela;Juros;Amortizacao;Saldo_Devedor\n';
+    dadosAtuais.forEach(r => {
+      csv += `${r.mes};${r.parcela.toFixed(2).replace('.', ',')};${r.juros.toFixed(2).replace('.', ',')};${r.amortizacao.toFixed(2).replace('.', ',')};${r.saldo.toFixed(2).replace('.', ',')}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `financiamento_2015_${prazoSelecionado}m.csv`;
+    a.click();
+  }
+
+  document.getElementById('perfilBanco').addEventListener('change', (e) => {
+    document.getElementById('taxaMensal').value = e.target.value;
+    atualizar();
+  });
+
+  ['valorVeiculo', 'percEntrada', 'taxaMensal', 'taxasExtras'].forEach(id => {
+    document.getElementById(id).addEventListener('input', atualizar);
+  });
+
+  atualizar();
+</script>
+</body>
+</html>
