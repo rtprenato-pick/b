@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Financiamento - Veículo 2015 (Parcela, Taxa e Amortização)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-hover: #273549;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --success: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+  .container { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; color: var(--accent); }
+  p.subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+
+  /* Seletor de Modo */
+  .mode-switch {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .mode-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.15s;
+  }
+  .mode-btn.active {
+    background: rgba(56, 189, 248, 0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Painel de Controles */
+  .controls {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+  .field input, .field select {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 1rem;
+    outline: none;
+  }
+  .field input[type="date"] { color-scheme: dark; }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .hint { font-size: 0.78rem; color: var(--muted); }
+  .highlight-box {
+    border: 1px solid var(--accent);
+    background: rgba(56, 189, 248, 0.06);
+    padding: 12px;
+    border-radius: 8px;
+  }
+
+  /* Resumo Financiado */
+  .summary-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    background: #172033;
+    border: 1px solid var(--border);
+    padding: 14px 20px;
+    border-radius: 8px;
+    margin-bottom: 24px;
+    justify-content: space-between;
+  }
+  .summary-item span { display: block; font-size: 0.78rem; color: var(--muted); }
+  .summary-item strong { font-size: 1.12rem; color: var(--text); }
+
+  /* Tabela Comparativa */
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+    margin-bottom: 24px;
+  }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  th { background: #162032; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; position: sticky; top: 0; z-index: 2; }
+  tr.selectable { cursor: pointer; transition: background 0.15s; }
+  tr.selectable:hover { background: var(--card-hover); }
+  tr.active-row { background: rgba(56, 189, 248, 0.12); border-left: 4px solid var(--accent); }
+  tr.has-extra { background: rgba(16, 185, 129, 0.08); }
+  tr.quitado-row { opacity: 0.45; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+  .badge-ok { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+  .badge-warn { background: rgba(245, 158, 11, 0.15); color: var(--warn); }
+  .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+
+  /* Barra de Plano de Amortização */
+  .amort-panel {
+    background: #172033;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+  .amort-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .amort-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+  }
+  .amort-controls .field { min-width: 150px; }
+  .amort-controls input, .amort-controls select { padding: 7px 10px; font-size: 0.9rem; }
+
+  .economia-banner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    font-size: 0.88rem;
+  }
+  .economia-item span { color: var(--muted); margin-right: 4px; }
+  .economia-item strong { color: var(--success); }
+
+  /* Input direto na tabela */
+  .table-input {
+    width: 115px;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--success);
+    font-weight: 600;
+    padding: 5px 8px;
+    border-radius: 5px;
+    text-align: right;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .table-input:focus {
+    border-color: var(--success);
+    outline: none;
+    background: #09101f;
+  }
+  .table-input.ativo {
+    border-color: var(--success);
+    background: rgba(16, 185, 129, 0.12);
+  }
+
+  .btn {
+    background: var(--accent-dark);
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 600;
+    transition: 0.15s;
+  }
+  .btn:hover { background: var(--accent); color: #0f172a; }
+  .btn-success { background: #059669; }
+  .btn-success:hover { background: var(--success); color: #0f172a; }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-ghost:hover { border-color: var(--danger); color: var(--danger); background: transparent; }
+
+  .amort-box { max-height: 480px; overflow-y: auto; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Simulador de Financiamento — Veículo Usado (Ano 2015)</h1>
+  <p class="subtitle">Tabela Price • Simule parcela, descubra a taxa real e planeje amortizações extraordinárias direto na tabela</p>
+
+  <div class="mode-switch">
+    <button class="mode-btn active" id="btnModoParcela" onclick="setModo('parcela')">1. Calcular Parcela (informando a Taxa)</button>
+    <button class="mode-btn" id="btnModoTaxa" onclick="setModo('taxa')">2. Descobrir Taxa Real (informando a Parcela)</button>
+  </div>
+
+  <div class="controls">
+    <div class="field">
+      <label for="dataInicio">Data de Início (1ª Parcela)</label>
+      <input type="date" id="dataInicio">
+      <span class="hint" id="dataFimHint">Término previsto: —</span>
+    </div>
+
+    <div class="field">
+      <label for="valorVeiculo">Valor do Veículo (R$)</label>
+      <input type="number" id="valorVeiculo" value="70000" step="500" min="1000">
+      <span class="hint">Padrão: R$ 70.000,00</span>
+    </div>
+
+    <div class="field">
+      <label for="percEntrada">Entrada (%)</label>
+      <input type="number" id="percEntrada" value="30" step="5" min="0" max="95">
+      <span class="hint" id="valorEntradaHint">R$ 21.000,00</span>
+    </div>
+
+    <div class="field">
+      <label for="taxasExtras">Tarifas + Registro + IOF (R$)</label>
+      <input type="number" id="taxasExtras" value="1850" step="100" min="0">
+      <span class="hint">Incorporado ao saldo financiado</span>
+    </div>
+
+    <!-- Campos exclusivos do Modo 1 (Calcular Parcela) -->
+    <div class="field" id="campoTaxaInput">
+      <label for="taxaMensal">Taxa de Juros (% a.m.)</label>
+      <input type="number" id="taxaMensal" value="2.49" step="0.05" min="0.01">
+      <span class="hint" id="taxaAnualHint">Equivale a 34,33% a.a.</span>
+    </div>
+
+    <div class="field" id="campoPerfilBanco">
+      <label for="perfilBanco">Perfil de Instituição (Atalho)</label>
+      <select id="perfilBanco">
+        <option value="1.65">Banco Público (Caixa/BB) ~ 1,65% a.m.</option>
+        <option value="2.35">Banco Privado (Itaú/Bradesco) ~ 2,35% a.m.</option>
+        <option value="2.49" selected>Financeira Usados (Média) ~ 2,49% a.m.</option>
+        <option value="3.15">Financeira Score Médio/Baixo ~ 3,15% a.m.</option>
+      </select>
+      <span class="hint">Preenche a taxa automaticamente</span>
+    </div>
+
+    <!-- Campos exclusivos do Modo 2 (Descobrir Taxa) -->
+    <div class="field highlight-box hidden" id="campoParcelaInformada">
+      <label for="parcelaInformada">Valor da Parcela Ofertada (R$)</label>
+      <input type="number" id="parcelaInformada" value="2150" step="10" min="10">
+      <span class="hint">Parcela fixa informada pelo vendedor</span>
+    </div>
+
+    <div class="field highlight-box hidden" id="campoPrazoInformado">
+      <label for="prazoInformado">Prazo da Oferta (Meses)</label>
+      <select id="prazoInformado">
+        <option value="24">24 meses</option>
+        <option value="36" selected>36 meses</option>
+        <option value="48">48 meses</option>
+        <option value="60">60 meses</option>
+      </select>
+      <span class="hint">Quantidade de parcelas do plano</span>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-item">
+      <span>Valor do Bem</span>
+      <strong id="resVeiculo">R$ 70.000,00</strong>
+    </div>
+    <div class="summary-item">
+      <span>Entrada</span>
+      <strong id="resEntrada">R$ 21.000,00</strong>
+    </div>
+    <div class="summary-item">
+      <span>Saldo Financiado (c/ Taxas)</span>
+      <strong id="resFinanciado">R$ 50.850,00</strong>
+    </div>
+    <div class="summary-item">
+      <span>Taxa Nominal (s/ Tarifas)</span>
+      <strong id="resTaxaNominal" style="color: var(--accent);">2,49% a.m.</strong>
+    </div>
+    <div class="summary-item">
+      <span>CET Estimado (Real s/ Líquido)</span>
+      <strong id="resCET" style="color: var(--warn);">2,72% a.m.</strong>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Prazo</th>
+          <th class="num">Parcela Mensal</th>
+          <th class="num">Total das Parcelas</th>
+          <th class="num">Total de Juros + Taxas</th>
+          <th class="num">Custo Final (c/ Entrada)</th>
+          <th>Viabilidade (Ano 2015)</th>
+        </tr>
+      </thead>
+      <tbody id="comparativoBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Painel de Planejamento de Amortização -->
+  <div class="amort-panel">
+    <div class="amort-top">
+      <div>
+        <h2 style="font-size: 1.15rem; color: var(--accent);" id="tituloTabela">Detalhamento da Amortização — 36 Meses</h2>
+        <span class="hint">Digite valores na coluna <strong>Aporte Extra</strong> da tabela ou aplique um plano recorrente abaixo</span>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-ghost" onclick="limparAportes()">Limpar Aportes</button>
+        <button class="btn" onclick="exportarCSV()">Exportar Tabela (CSV)</button>
+      </div>
+    </div>
+
+    <div class="amort-controls">
+      <div class="field">
+        <label for="estrategiaAmort">Destino do Aporte</label>
+        <select id="estrategiaAmort" onchange="atualizar()">
+          <option value="prazo" selected>Reduzir Prazo (Abater do fim)</option>
+          <option value="parcela">Reduzir Valor da Parcela</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="valorRecorrente">Aporte Programado (R$)</label>
+        <input type="number" id="valorRecorrente" value="500" step="100" min="0">
+      </div>
+
+      <div class="field">
+        <label for="freqRecorrente">Frequência do Plano</label>
+        <select id="freqRecorrente">
+          <option value="1">Todos os meses</option>
+          <option value="3">A cada 3 meses (Trimestral)</option>
+          <option value="6" selected>A cada 6 meses (Semestral / 13º)</option>
+          <option value="12">A cada 12 meses (Anual)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="inicioRecorrente">A partir do Mês</label>
+        <input type="number" id="inicioRecorrente" value="6" min="1" max="60">
+      </div>
+
+      <button class="btn btn-success" onclick="aplicarPlanoRecorrente()">Aplicar na Tabela</button>
+    </div>
+
+    <div class="economia-banner" id="economiaBanner">
+      <div class="economia-item"><span>Total Aportado Extra:</span> <strong id="ecoAportes" style="color: var(--text);">R$ 0,00</strong></div>
+      <div class="economia-item"><span>Economia Real em Juros:</span> <strong id="ecoJuros">R$ 0,00</strong></div>
+      <div class="economia-item"><span>Prazo Final Efetivo:</span> <strong id="ecoPrazo" style="color: var(--accent);">36 meses</strong></div>
+      <div class="economia-item"><span>Quitação Efetiva:</span> <strong id="ecoQuitacaoData" style="color: var(--accent);">—</strong></div>
+      <div class="economia-item"><span>Total Geral Pago (c/ Aportes):</span> <strong id="ecoTotalPago" style="color: var(--text);">R$ 0,00</strong></div>
+    </div>
+  </div>
+
+  <div class="table-wrap amort-box">
+    <table>
+      <thead>
+        <tr>
+          <th>Mês</th>
+          <th>Vencimento</th>
+          <th class="num">Parcela Base</th>
+          <th class="num">Juros</th>
+          <th class="num">Amort. Normal</th>
+          <th class="num" style="color: var(--success);">Aporte Extra (R$)</th>
+          <th class="num">Total Pago no Mês</th>
+          <th class="num">Saldo Devedor</th>
+        </tr>
+      </thead>
+      <tbody id="amortizacaoBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const prazos = [24, 36, 48, 60];
+  let prazoSelecionado = 36;
+  let modoAtual = 'parcela'; // 'parcela' ou 'taxa'
+  let dadosAtuais = [];
+
+  // Armazena aportes extras por prazo: { 36: { 6: 1000, 12: 1000 } }
+  const aportesPorPrazo = { 24: {}, 36: {}, 48: {}, 60: {} };
+
+  const fmtBRL = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  // Inicializa data de início padrão (1º dia do próximo mês)
+  function inicializarDataPadrao() {
+    const hoje = new Date();
+    const proximoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1);
+    const yyyy = proximoMes.getFullYear();
+    const mm = String(proximoMes.getMonth() + 1).padStart(2, '0');
+    const dd = String(proximoMes.getDate()).padStart(2, '0');
+    document.getElementById('dataInicio').value = `${yyyy}-${mm}-${dd}`;
+  }
+
+  function parseDataInicio() {
+    const val = document.getElementById('dataInicio').value;
+    if (!val) {
+      const hoje = new Date();
+      return new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    }
+    const partes = val.split('-').map(Number);
+    return new Date(partes[0], partes[1] - 1, partes[2] || 1);
+  }
+
+  // offsetMeses = 0 corresponde à 1ª parcela (dataInicio)
+  function adicionarMeses(dataBase, offsetMeses) {
+    const anoOrig = dataBase.getFullYear();
+    const mesOrig = dataBase.getMonth();
+    const diaOrig = dataBase.getDate();
+
+    const alvo = new Date(anoOrig, mesOrig + offsetMeses, 1);
+    const ultimoDiaDoMesAlvo = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate();
+    const diaAjustado = Math.min(diaOrig, ultimoDiaDoMesAlvo);
+
+    return new Date(alvo.getFullYear(), alvo.getMonth(), diaAjustado);
+  }
+
+  function fmtMesAno(dataObj) {
+    const mm = String(dataObj.getMonth() + 1).padStart(2, '0');
+    const yyyy = dataObj.getFullYear();
+    return `${mm}/${yyyy}`;
+  }
+
+  function fmtDataCurta(dataObj) {
+    return dataObj.toLocaleDateString('pt-BR');
+  }
+
+  function setModo(modo) {
+    modoAtual = modo;
+    document.getElementById('btnModoParcela').classList.toggle('active', modo === 'parcela');
+    document.getElementById('btnModoTaxa').classList.toggle('active', modo === 'taxa');
+
+    document.getElementById('campoTaxaInput').classList.toggle('hidden', modo === 'taxa');
+    document.getElementById('campoPerfilBanco').classList.toggle('hidden', modo === 'taxa');
+    document.getElementById('campoParcelaInformada').classList.toggle('hidden', modo === 'parcela');
+    document.getElementById('campoPrazoInformado').classList.toggle('hidden', modo === 'parcela');
+
+    if (modo === 'taxa') {
+      prazoSelecionado = parseInt(document.getElementById('prazoInformado').value, 10);
+    }
+    atualizar();
+  }
+
+  function calcularPrice(pv, i, n) {
+    if (n <= 0 || pv <= 0) return 0;
+    if (i <= 0) return pv / n;
+    const fator = Math.pow(1 + i, n);
+    return pv * ((i * fator) / (fator - 1));
+  }
+
+  function resolverTaxaPrice(pv, pmt, n) {
+    if (pv <= 0 || pmt <= 0 || n <= 0) return 0;
+    if (pmt * n <= pv) return 0;
+
+    let i = 0.02;
+    for (let iter = 0; iter < 100; iter++) {
+      const fator = Math.pow(1 + i, -n);
+      const f = pv * i - pmt * (1 - fator);
+      const df = pv - pmt * n * Math.pow(1 + i, -n - 1);
+      const novoI = i - f / df;
+      if (Math.abs(novoI - i) < 1e-9) {
+        return Math.max(0, novoI);
+      }
+      i = novoI;
+    }
+    return Math.max(0, i);
+  }
+
+  function viabilidadeBadge(meses, percEntrada) {
+    if (meses === 24) {
+      return '<span class="badge badge-ok">Alta aprovação (Bancos e Financeiras)</span>';
+    }
+    if (meses === 36) {
+      return percEntrada >= 30
+        ? '<span class="badge badge-ok">Padrão de mercado p/ 2015</span>'
+        : '<span class="badge badge-warn">Restrito a financeiras</span>';
+    }
+    if (meses === 48) {
+      return '<span class="badge badge-warn">Teto máximo na maioria dos bancos</span>';
+    }
+    return '<span class="badge badge-danger">Raro p/ carro 2015 (idade > 15 anos no fim)</span>';
+  }
+
+  function aplicarPlanoRecorrente() {
+    const valor = parseFloat(document.getElementById('valorRecorrente').value) || 0;
+    const freq = parseInt(document.getElementById('freqRecorrente').value, 10) || 1;
+    const inicio = parseInt(document.getElementById('inicioRecorrente').value, 10) || 1;
+
+    aportesPorPrazo[prazoSelecionado] = {};
+    if (valor > 0) {
+      for (let m = inicio; m <= prazoSelecionado; m += freq) {
+        aportesPorPrazo[prazoSelecionado][m] = valor;
+      }
+    }
+    atualizar();
+  }
+
+  function limparAportes() {
+    aportesPorPrazo[prazoSelecionado] = {};
+    atualizar();
+  }
+
+  function atualizarAporteMes(mes, valorStr) {
+    const val = parseFloat(valorStr);
+    if (!val || val <= 0) {
+      delete aportesPorPrazo[prazoSelecionado][mes];
+    } else {
+      aportesPorPrazo[prazoSelecionado][mes] = val;
+    }
+    atualizar(mes);
+  }
+
+  function atualizar(mesFocado = null) {
+    const dataInicio = parseDataInicio();
+    const dataFimOriginal = adicionarMeses(dataInicio, prazoSelecionado - 1);
+    document.getElementById('dataFimHint').textContent =
+      `1ª: ${fmtDataCurta(dataInicio)} • Última (${prazoSelecionado}m): ${fmtMesAno(dataFimOriginal)}`;
+
+    const valorVeiculo = parseFloat(document.getElementById('valorVeiculo').value) || 0;
+    const percEntrada = parseFloat(document.getElementById('percEntrada').value) || 0;
+    const taxasExtras = parseFloat(document.getElementById('taxasExtras').value) || 0;
+
+    const valorEntrada = valorVeiculo * (percEntrada / 100);
+    const valorLiquido = Math.max(0, valorVeiculo - valorEntrada);
+    const saldoFinanciado = valorLiquido + taxasExtras;
+
+    let i = 0;
+
+    if (modoAtual === 'parcela') {
+      const taxaMensalPct = parseFloat(document.getElementById('taxaMensal').value) || 0;
+      i = taxaMensalPct / 100;
+    } else {
+      const pmtInformada = parseFloat(document.getElementById('parcelaInformada').value) || 0;
+      const nInformado = parseInt(document.getElementById('prazoInformado').value, 10);
+      prazoSelecionado = nInformado;
+      i = resolverTaxaPrice(saldoFinanciado, pmtInformada, nInformado);
+      document.getElementById('taxaMensal').value = (i * 100).toFixed(2);
+    }
+
+    const pmtReferencia = calcularPrice(saldoFinanciado, i, prazoSelecionado);
+    const cetMensal = resolverTaxaPrice(valorLiquido, pmtReferencia, prazoSelecionado);
+
+    const taxaMensalPct = i * 100;
+    const taxaAnualPct = (Math.pow(1 + i, 12) - 1) * 100;
+    const cetMensalPct = cetMensal * 100;
+    const cetAnualPct = (Math.pow(1 + cetMensal, 12) - 1) * 100;
+
+    document.getElementById('valorEntradaHint').textContent = fmtBRL(valorEntrada);
+    document.getElementById('taxaAnualHint').textContent = `Equivale a ${taxaAnualPct.toFixed(2).replace('.', ',')}% a.a.`;
+    document.getElementById('resVeiculo').textContent = fmtBRL(valorVeiculo);
+    document.getElementById('resEntrada').textContent = `${fmtBRL(valorEntrada)} (${percEntrada}%)`;
+    document.getElementById('resFinanciado').textContent = fmtBRL(saldoFinanciado);
+
+    document.getElementById('resTaxaNominal').textContent =
+      `${taxaMensalPct.toFixed(2).replace('.', ',')}% a.m. (${taxaAnualPct.toFixed(1).replace('.', ',')}% a.a.)`;
+
+    document.getElementById('resCET').textContent =
+      `${cetMensalPct.toFixed(2).replace('.', ',')}% a.m. (${cetAnualPct.toFixed(1).replace('.', ',')}% a.a.)`;
+
+    const tbody = document.getElementById('comparativoBody');
+    tbody.innerHTML = '';
+
+    prazos.forEach(n => {
+      const parcela = calcularPrice(saldoFinanciado, i, n);
+      const totalParcelas = parcela * n;
+      const jurosETaxas = totalParcelas - valorLiquido;
+      const custoFinal = totalParcelas + valorEntrada;
+      const dataFimPrazo = adicionarMeses(dataInicio, n - 1);
+
+      const tr = document.createElement('tr');
+      tr.className = 'selectable' + (n === prazoSelecionado ? ' active-row' : '');
+      tr.onclick = () => {
+        prazoSelecionado = n;
+        if (modoAtual === 'taxa') {
+          document.getElementById('prazoInformado').value = n;
+        }
+        atualizar();
+      };
+
+      tr.innerHTML = `
+        <td><strong>${n} meses</strong> <span class="hint">(${fmtMesAno(dataFimPrazo)})</span></td>
+        <td class="num"><strong>${fmtBRL(parcela)}</strong></td>
+        <td class="num">${fmtBRL(totalParcelas)}</td>
+        <td class="num" style="color: #fca5a5;">${fmtBRL(jurosETaxas)}</td>
+        <td class="num">${fmtBRL(custoFinal)}</td>
+        <td>${viabilidadeBadge(n, percEntrada)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    gerarAmortizacao(saldoFinanciado, i, prazoSelecionado, dataInicio, mesFocado);
+  }
+
+  function gerarAmortizacao(pv, i, n, dataInicio, mesFocado = null) {
+    document.getElementById('tituloTabela').textContent =
+      `Detalhamento da Amortização — ${n} Meses (Início: ${fmtMesAno(dataInicio)})`;
+
+    const estrategia = document.getElementById('estrategiaAmort').value;
+    const aportes = aportesPorPrazo[n] || {};
+
+    const tbody = document.getElementById('amortizacaoBody');
+    tbody.innerHTML = '';
+    dadosAtuais = [];
+
+    const parcelaOriginal = calcularPrice(pv, i, n);
+    const totalJurosOriginal = (parcelaOriginal * n) - pv;
+
+    let parcelaAtual = parcelaOriginal;
+    let saldo = pv;
+    let totalJurosComAporte = 0;
+    let totalAportesExtras = 0;
+    let totalPagoGeral = 0;
+    let mesQuitacao = n;
+    let jaQuitado = false;
+
+    for (let mes = 1; mes <= n; mes++) {
+      const dataParcela = adicionarMeses(dataInicio, mes - 1);
+      const refStr = fmtMesAno(dataParcela);
+      const aporteDigitado = aportes[mes] || 0;
+
+      if (jaQuitado || saldo <= 0.005) {
+        dadosAtuais.push({
+          mes, vencimento: refStr, dataCompleta: fmtDataCurta(dataParcela),
+          parcela: 0, juros: 0, amortizacao: 0,
+          aporteExtra: aporteDigitado, totalMes: 0, saldo: 0, quitado: true
+        });
+
+        const tr = document.createElement('tr');
+        tr.className = 'quitado-row';
+        tr.innerHTML = `
+          <td>${mes} <span class="badge badge-ok" style="margin-left:4px;">Quitado</span></td>
+          <td>${refStr}</td>
+          <td class="num">R$ 0,00</td>
+          <td class="num">R$ 0,00</td>
+          <td class="num">R$ 0,00</td>
+          <td class="num">
+            <input type="number" class="table-input" data-mes="${mes}" value="${aporteDigitado || ''}" placeholder="0,00" step="100" min="0"
+              onchange="atualizarAporteMes(${mes}, this.value)">
+          </td>
+          <td class="num">R$ 0,00</td>
+          <td class="num">R$ 0,00</td>
+        `;
+        tbody.appendChild(tr);
+        continue;
+      }
+
+      const juros = saldo * i;
+      let amortizacaoNormal = parcelaAtual - juros;
+
+      if (amortizacaoNormal > saldo) {
+        amortizacaoNormal = saldo;
+      }
+
+      const parcelaEfetiva = juros + amortizacaoNormal;
+      let saldoAposParcela = Math.max(0, saldo - amortizacaoNormal);
+
+      const aporteEfetivo = Math.min(aporteDigitado, saldoAposParcela);
+      saldo = Math.max(0, saldoAposParcela - aporteEfetivo);
+
+      const totalMes = parcelaEfetiva + aporteEfetivo;
+
+      totalJurosComAporte += juros;
+      totalAportesExtras += aporteEfetivo;
+      totalPagoGeral += totalMes;
+
+      if (saldo <= 0.005) {
+        saldo = 0;
+        mesQuitacao = mes;
+        jaQuitado = true;
+      } else if (aporteEfetivo > 0 && estrategia === 'parcela') {
+        const mesesRestantes = n - mes;
+        if (mesesRestantes > 0) {
+          parcelaAtual = calcularPrice(saldo, i, mesesRestantes);
+        }
+      }
+
+      dadosAtuais.push({
+        mes,
+        vencimento: refStr,
+        dataCompleta: fmtDataCurta(dataParcela),
+        parcela: parcelaEfetiva,
+        juros,
+        amortizacao: amortizacaoNormal,
+        aporteExtra: aporteEfetivo,
+        totalMes,
+        saldo,
+        quitado: false
+      });
+
+      const tr = document.createElement('tr');
+      if (aporteDigitado > 0) tr.classList.add('has-extra');
+
+      tr.innerHTML = `
+        <td><strong>${mes}</strong>${saldo === 0 ? ' <span class="badge badge-ok" style="margin-left:4px;">Fim</span>' : ''}</td>
+        <td>${refStr}</td>
+        <td class="num">${fmtBRL(parcelaEfetiva)}</td>
+        <td class="num" style="color: #fca5a5;">${fmtBRL(juros)}</td>
+        <td class="num">${fmtBRL(amortizacaoNormal)}</td>
+        <td class="num">
+          <input type="number" class="table-input ${aporteDigitado > 0 ? 'ativo' : ''}"
+            data-mes="${mes}" value="${aporteDigitado || ''}" placeholder="0,00" step="100" min="0"
+            onchange="atualizarAporteMes(${mes}, this.value)">
+        </td>
+        <td class="num"><strong>${fmtBRL(totalMes)}</strong></td>
+        <td class="num">${fmtBRL(saldo)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    const economiaJuros = Math.max(0, totalJurosOriginal - totalJurosComAporte);
+    const mesesEconomizados = n - mesQuitacao;
+    const dataQuitacaoEfetiva = adicionarMeses(dataInicio, mesQuitacao - 1);
+
+    document.getElementById('ecoAportes').textContent = fmtBRL(totalAportesExtras);
+    document.getElementById('ecoJuros').textContent = fmtBRL(economiaJuros);
+    document.getElementById('ecoPrazo').textContent = mesesEconomizados > 0
+      ? `${mesQuitacao} meses (-${mesesEconomizados}m)`
+      : `${n} meses`;
+    document.getElementById('ecoQuitacaoData').textContent = fmtMesAno(dataQuitacaoEfetiva);
+    document.getElementById('ecoTotalPago').textContent = fmtBRL(totalPagoGeral);
+
+    if (mesFocado) {
+      const inputEl = tbody.querySelector(`input[data-mes="${mesFocado}"]`);
+      if (inputEl) inputEl.focus();
+    }
+  }
+
+  function exportarCSV() {
+    let csv = 'Mes;Vencimento;Data_Completa;Parcela_Base;Juros;Amortizacao_Normal;Aporte_Extra;Total_Pago_Mes;Saldo_Devedor\n';
+    dadosAtuais.forEach(r => {
+      csv += `${r.mes};${r.vencimento};${r.dataCompleta};${r.parcela.toFixed(2).replace('.', ',')};${r.juros.toFixed(2).replace('.', ',')};${r.amortizacao.toFixed(2).replace('.', ',')};${r.aporteExtra.toFixed(2).replace('.', ',')};${r.totalMes.toFixed(2).replace('.', ',')};${r.saldo.toFixed(2).replace('.', ',')}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `financiamento_2015_${prazoSelecionado}m_amortizacao.csv`;
+    a.click();
+  }
+
+  document.getElementById('perfilBanco').addEventListener('change', (e) => {
+    document.getElementById('taxaMensal').value = e.target.value;
+    atualizar();
+  });
+
+  document.getElementById('prazoInformado').addEventListener('change', (e) => {
+    prazoSelecionado = parseInt(e.target.value, 10);
+    atualizar();
+  });
+
+  ['dataInicio', 'valorVeiculo', 'percEntrada', 'taxaMensal', 'taxasExtras', 'parcelaInformada'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => atualizar());
+    document.getElementById(id).addEventListener('change', () => atualizar());
+  });
+
+  inicializarDataPadrao();
+  atualizar();
+</script>
+</body>
+</html>
